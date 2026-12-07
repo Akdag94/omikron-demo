@@ -236,7 +236,7 @@
       var d = plazma.data, s = t / 1000, cx = cols / 2, R = Math.min(cols * .3, rows * .62), ust = rows * .3, i = 0;
       if (!sehir || sehir.length !== cols) { sehir = new Float32Array(cols); for (var q = 0; q < cols; q++) sehir[q] = (Math.sin(q * 91.7) * 43758.5) % 1; }
       // renk döngüsü: mor → kırmızı → yeşil → mavi (videodaki sıra)
-      var dongu = [[150, 70, 255], [255, 40, 40], [40, 255, 110], [60, 120, 255]], fz = (s / 3.2) % dongu.length, k0 = Math.floor(fz), k1 = (k0 + 1) % dongu.length, ff = fz - k0;
+      var dongu = [[150, 70, 255], [255, 40, 40], [40, 255, 110], [60, 120, 255]], fz = Math.max(0, s / 3.2) % dongu.length, k0 = Math.floor(fz), k1 = (k0 + 1) % dongu.length, ff = fz - k0;
       ff = ff < .7 ? 0 : (ff - .7) / .3;
       var A = dongu[k0], B = dongu[k1];
       for (var y = 0; y < rows; y++) {
@@ -302,7 +302,7 @@
     var SAHNE = [marka, cephe, andon, renkAkisi];
     // ---------------------------------------------------------- çizim
     function bas2(t) {
-      var st = t - bas;
+      var st = Math.max(0, t - bas); // rAF zamanı tıklama anından biraz eski olabilir
       if (st > SURE && !elle) { ox.drawImage(K, 0, 0); gecisBas = t; bas = t; st = 0; sira = (sira + 1) % SAHNE.length; isaretle(); }
       if (elle && t > elle) elle = 0;
       SAHNE[sira](kx, st);
@@ -332,7 +332,7 @@
         bx.fillStyle = gr; bx.beginPath(); bx.arc(cx, cy, c * .4, 0, 7); bx.fill();
       }
     }
-    function dongu(t) { if (!calisiyor) return; bas2(t); requestAnimationFrame(dongu); }
+    function dongu(t) { if (!calisiyor) return; requestAnimationFrame(dongu); try { bas2(t); } catch (e) { if (window.console) console.error(e); } }
     function baslat() { if (calisiyor || !gorunur || document.hidden) return; calisiyor = true; requestAnimationFrame(dongu); }
     function isaretle() {
       cipler.forEach(function (c, i) { c.setAttribute("aria-pressed", i === sira ? "true" : "false"); });
