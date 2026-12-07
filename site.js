@@ -175,7 +175,188 @@
     new IntersectionObserver(function (e) { fn(e[0].isIntersecting); }, { rootMargin: "100px" }).observe(el);
   }
 
-  /* ------------------------------------------------ etkileşimli LED panel (giriş)
+  /* ------------------------------------------------ LED video duvarı (giriş)
+     Görüntü LED çözünürlüğünde (≈320 sütun) gerçek zamanlı üretilir, ekrana LED nokta maskesi ve
+     ışıma ile basılır. Sahneler: marka, Matlı cephesi, üretim paneli, renk akışı. İmleç/parmak
+     ekranda gezdikçe büyüteç LED'leri tek tek gösterir. Yalnız görünürken oynar. */
+  $$("[data-led-video]").forEach(function (kap) {
+    var cv = $("canvas.lv-ekran", kap), ctx = cv.getContext("2d"), buyutec = $("canvas.lv-buyutec", kap), bx = buyutec.getContext("2d");
+    var yazi = $("[data-lv-yazi]", kap), cipler = $$("[data-lv-sahne]", kap), veri = JSON.parse(kap.dataset.ledVideo);
+    var K = document.createElement("canvas"), kx = K.getContext("2d", { willReadFrequently: true });
+    var O = document.createElement("canvas"), ox = O.getContext("2d"); // önceki sahne (geçiş için)
+    var cols = 320, rows = 140, hucre = 4, desen = null, gorunur = false, calisiyor = false, bas = performance.now(), sira = 0, gecisBas = -1, elle = 0;
+    var SURE = 7000, GECIS = 700, plazma = null;
+    var logoYazi = new Image(), matli = new Image(), yorunge = new Image(); logoYazi.src = veri.yazi; matli.src = veri.matli; yorunge.src = veri.yorunge;
+    // yörünge yolu (getPointAtLength için gizli SVG yolu)
+    var svgYol = document.createElementNS("http://www.w3.org/2000/svg", "path"); svgYol.setAttribute("d", veri.yol);
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("width", "0"); svg.setAttribute("height", "0"); svg.style.position = "absolute"; svg.appendChild(svgYol); document.body.appendChild(svg);
+    var yolUz = svgYol.getTotalLength(), yol2d = new Path2D(veri.yol);
+
+    function boyut() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+      var hedefHucre = w < 640 ? 3.2 : 4; // css px — ince piksel aralığı
+      cols = Math.round(w / hedefHucre); rows = Math.round(h / hedefHucre);
+      hucre = Math.max(2, Math.round(hedefHucre * dpr));
+      cv.width = cols * hucre; cv.height = rows * hucre;
+      K.width = O.width = cols; K.height = O.height = rows;
+      var m = document.createElement("canvas"); m.width = m.height = hucre; var mx = m.getContext("2d");
+      mx.fillStyle = "#050404"; mx.fillRect(0, 0, hucre, hucre);
+      mx.globalCompositeOperation = "destination-out"; mx.beginPath(); mx.arc(hucre / 2, hucre / 2, hucre * .43, 0, 7); mx.fill();
+      desen = ctx.createPattern(m, "repeat"); plazma = kx.createImageData(cols, rows);
+    }
+    // ---------------------------------------------------------- sahneler (LED çözünürlüğünde çizer)
+    function marka(x, t) {
+      var g = x.createRadialGradient(cols * .5, rows * .55, 0, cols * .5, rows * .55, cols * .7);
+      g.addColorStop(0, "#14100e"); g.addColorStop(1, "#000"); x.fillStyle = g; x.fillRect(0, 0, cols, rows);
+      var olc = Math.min(cols * .86 / veri.W, rows * .74 / veri.H), dx = (cols - veri.W * olc) / 2, dy = (rows - veri.H * olc) / 2;
+      var giris = Math.min(1, t / 1400);
+      x.save(); x.translate(dx, dy); x.scale(olc, olc);
+      var dolu = Math.min(1, Math.max(0, (t - 1100) / 500));
+      if (dolu < 1) { x.globalAlpha = .9 * (1 - dolu); x.strokeStyle = "#a19d98"; x.lineWidth = 44; x.lineCap = "round"; x.setLineDash([yolUz * giris, yolUz]); x.stroke(yol2d); x.setLineDash([]); }
+      if (dolu > 0 && yorunge.complete && yorunge.naturalWidth) { x.globalAlpha = dolu; x.drawImage(yorunge, 0, 0, veri.W, veri.H); }
+      x.globalAlpha = 1;
+      if (logoYazi.complete && logoYazi.naturalWidth) { x.globalAlpha = Math.min(1, Math.max(0, (t - 500) / 700)); x.drawImage(logoYazi, 0, 0, veri.W, veri.H); x.globalAlpha = 1; }
+      x.restore();
+      // toplar yörüngede döner, arkalarında ışık izi
+      var renk = ["255,60,40", "60,230,90", "70,120,255"], r0 = [101, 90, 130];
+      for (var i = 0; i < 3; i++) {
+        var hiz = .00011 * (1 + i * .18), f0 = veri.kesir[i];
+        for (var iz = 9; iz >= 0; iz--) {
+          var f = ((f0 + (t - iz * 28) * hiz * Math.min(1, t / 2500)) % 1 + 1) % 1, p = svgYol.getPointAtLength(f * yolUz);
+          var px = dx + p.x * olc, py = dy + p.y * olc, rr = r0[i] * olc * (iz ? .55 - iz * .04 : 1);
+          if (rr <= .3) continue;
+          var gg = x.createRadialGradient(px - rr * .3, py - rr * .3, 0, px, py, rr);
+          gg.addColorStop(0, iz ? "rgba(" + renk[i] + ",.5)" : "#fff"); gg.addColorStop(iz ? 1 : .35, "rgba(" + renk[i] + "," + (iz ? 0 : 1) + ")"); if (!iz) gg.addColorStop(1, "rgba(" + renk[i] + ",.6)");
+          x.fillStyle = gg; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill();
+        }
+      }
+    }
+    var sehir = null;
+    function cephe(x, t) { // Matlı binası: silindir kafes cephe, renk bütün olarak ve dalga hâlinde değişir
+      var d = plazma.data, s = t / 1000, cx = cols / 2, R = Math.min(cols * .3, rows * .62), ust = rows * .3, i = 0;
+      if (!sehir || sehir.length !== cols) { sehir = new Float32Array(cols); for (var q = 0; q < cols; q++) sehir[q] = (Math.sin(q * 91.7) * 43758.5) % 1; }
+      // renk döngüsü: mor → kırmızı → yeşil → mavi (videodaki sıra)
+      var dongu = [[150, 70, 255], [255, 40, 40], [40, 255, 110], [60, 120, 255]], fz = (s / 3.2) % dongu.length, k0 = Math.floor(fz), k1 = (k0 + 1) % dongu.length, ff = fz - k0;
+      ff = ff < .7 ? 0 : (ff - .7) / .3;
+      var A = dongu[k0], B = dongu[k1];
+      for (var y = 0; y < rows; y++) {
+        var gok = y / rows;
+        for (var xx = 0; xx < cols; xx++, i += 4) {
+          var r = 4 + gok * 6, g = 5 + gok * 6, b = 14 + gok * 10;
+          // şehir ışıkları (ufkun altında)
+          var h = sehir[xx]; if (y > ust + 6 && h > .5 && ((y * 7 + xx * 3) % 11) === 0) { var gl = (h - .5) * 380; r += gl; g += gl * .7; b += gl * .3; }
+          var u = (xx - cx) / R;
+          if (Math.abs(u) < 1 && y > ust) {
+            var th = Math.asin(u), golge = Math.pow(Math.cos(th), .6), vy = (y - ust) / (rows - ust);
+            var p1 = (th * 5.2 + vy * 9) % 1, p2 = (th * 5.2 - vy * 9) % 1; p1 = p1 < 0 ? p1 + 1 : p1; p2 = p2 < 0 ? p2 + 1 : p2;
+            var cizgi = Math.max(1 - Math.min(p1, 1 - p1) * 14, 1 - Math.min(p2, 1 - p2) * 14, 0);
+            var kat = ((vy * 8) % 1) < .07 ? .42 : 0;
+            var dal = .55 + .45 * Math.sin(vy * 6 - s * 2.4 + th); // yukarı akan dalga
+            var cr = A[0] + (B[0] - A[0]) * ((ff + (1 - vy) * .25 > 1 ? 1 : ff)), cg = A[1] + (B[1] - A[1]) * ff, cb = A[2] + (B[2] - A[2]) * ff;
+            var parlak = Math.min(1.25, Math.max(cizgi * dal * 1.35, kat * .8)) * golge;
+            r = r * .3 + 18 * golge + cr * parlak + (kat ? 200 * kat * golge : 0); g = g * .3 + 14 * golge + cg * parlak + (kat ? 190 * kat * golge : 0); b = b * .3 + 30 * golge + cb * parlak + (kat ? 230 * kat * golge : 0);
+          }
+          d[i] = r > 255 ? 255 : r; d[i + 1] = g > 255 ? 255 : g; d[i + 2] = b > 255 ? 255 : b; d[i + 3] = 255;
+        }
+      }
+      x.putImageData(plazma, 0, 0);
+      // çatı halkası ve tabela
+      x.strokeStyle = "rgba(235,230,255,.9)"; x.lineWidth = 1.2; x.beginPath(); x.ellipse(cx, ust, R, R * .09, 0, 0, Math.PI * 2); x.stroke();
+      if (matli.complete && matli.naturalWidth) {
+        var w = R * 1.1, h2 = w * matli.naturalHeight / matli.naturalWidth;
+        x.save(); x.globalCompositeOperation = "lighter"; x.filter = "brightness(1.8) saturate(1.4)";
+        x.drawImage(matli, cx - w / 2, ust - h2 - R * .06, w, h2); x.restore();
+      }
+    }
+    function andon(x, t) { // fabrika üretim paneli
+      x.fillStyle = "#000"; x.fillRect(0, 0, cols, rows);
+      var sat = rows / 5.2, sol = cols * .05, sag = cols * .95, hedef = 1450, uretilen = Math.min(hedef, 1093 + Math.floor(t / 85)), verim = Math.round(uretilen / hedef * 100);
+      x.textBaseline = "middle"; x.font = "700 " + Math.round(sat * .62) + "px Archivo, sans-serif";
+      x.fillStyle = "#ffb21e"; x.fillText("HAT-3  MONTAJ", sol, sat * .7);
+      x.textAlign = "right"; var d = new Date(); x.fillText(("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2), sag, sat * .7); x.textAlign = "left";
+      x.fillStyle = "#2a1408"; x.fillRect(sol, sat * 1.2, sag - sol, 1);
+      var satir = [["HEDEF", hedef, "#ff3d22"], ["ÜRETİLEN", uretilen, "#ff3d22"], ["VERİM %", verim, verim >= 80 ? "#3dff5a" : "#ffb21e"]];
+      for (var i = 0; i < 3; i++) {
+        var y = sat * (1.95 + i * 1.05);
+        x.font = "600 " + Math.round(sat * .5) + "px Archivo, sans-serif"; x.fillStyle = "#d9d3c8"; x.fillText(satir[i][0], sol, y);
+        x.font = "700 " + Math.round(sat * .82) + "px 'Plex Mono', monospace"; x.fillStyle = satir[i][2]; x.textAlign = "right"; x.fillText(String(satir[i][1]), sag, y); x.textAlign = "left";
+      }
+      var by = sat * 4.75, bw = (sag - sol) * uretilen / hedef; x.fillStyle = "#1d0a06"; x.fillRect(sol, by, sag - sol, sat * .28);
+      x.fillStyle = verim >= 80 ? "#3dff5a" : "#ffb21e"; x.fillRect(sol, by, bw, sat * .28);
+    }
+    var PALET = [[8, 6, 40], [70, 20, 140], [200, 30, 120], [255, 110, 40], [255, 210, 120], [40, 180, 255], [8, 6, 40]];
+    function palet(v) { v = (v % 1 + 1) % 1 * (PALET.length - 1); var k = Math.floor(v), f = v - k, a = PALET[k], b = PALET[k + 1]; f = f * f * (3 - 2 * f); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+    function renkAkisi(x, t) { // akışkan renk alanı, üstünden geçen ışık çizgileri
+      var d = plazma.data, s = t / 1000, i = 0, oran = cols / rows;
+      for (var y = 0; y < rows; y++) {
+        var ny = y / rows;
+        for (var xx = 0; xx < cols; xx++, i += 4) {
+          var nx = xx / cols * oran;
+          var v = .5 * Math.sin(nx * 1.6 + s * .35) + .35 * Math.sin(ny * 2.4 - s * .28 + Math.sin(nx * 1.3 + s * .2)) + .25 * Math.sin((nx - ny) * 2.2 + s * .45);
+          var c = palet(v * .5 + .5 + s * .03), isik = Math.pow(Math.max(0, Math.sin(nx * 3 - ny * 1.4 - s * 1.2)), 24) * 120;
+          d[i] = Math.min(255, c[0] + isik); d[i + 1] = Math.min(255, c[1] + isik); d[i + 2] = Math.min(255, c[2] + isik); d[i + 3] = 255;
+        }
+      }
+      x.putImageData(plazma, 0, 0);
+    }
+    var SAHNE = [marka, cephe, andon, renkAkisi];
+    // ---------------------------------------------------------- çizim
+    function bas2(t) {
+      var st = t - bas;
+      if (st > SURE && !elle) { ox.drawImage(K, 0, 0); gecisBas = t; bas = t; st = 0; sira = (sira + 1) % SAHNE.length; isaretle(); }
+      if (elle && t > elle) elle = 0;
+      SAHNE[sira](kx, st);
+      if (gecisBas >= 0) { // LED tazeleme gibi yukarıdan aşağı
+        var p = (t - gecisBas) / GECIS;
+        if (p >= 1) gecisBas = -1;
+        else { var k = Math.floor(p * rows); kx.drawImage(O, 0, k, cols, rows - k, 0, k, cols, rows - k); kx.fillStyle = "rgba(255,255,255,.35)"; kx.fillRect(0, k, cols, 1); }
+      }
+      ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+      ctx.drawImage(K, 0, 0, cv.width, cv.height);
+      ctx.fillStyle = desen; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.imageSmoothingEnabled = true; ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .22; // ışıma
+      ctx.drawImage(K, 0, 0, cv.width, cv.height); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+      if (isaret.aktif) buyut();
+    }
+    var isaret = { aktif: false, x: 0, y: 0 };
+    function buyut() { // büyüteç: imlecin altındaki 15 × 15 LED
+      var N = 15, D = buyutec.width, c = D / N, sx = Math.round(isaret.x * cols - N / 2), sy = Math.round(isaret.y * rows - N / 2);
+      bx.fillStyle = "#050404"; bx.fillRect(0, 0, D, D);
+      var v = kx.getImageData(Math.max(0, sx), Math.max(0, sy), N, N).data;
+      for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) {
+        var gx = sx + i, gy = sy + j; if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue;
+        var o = ((gy - Math.max(0, sy)) * N + (gx - Math.max(0, sx))) * 4, r = v[o], g = v[o + 1], b = v[o + 2];
+        var cx = (i + .5) * c, cy = (j + .5) * c, gr = bx.createRadialGradient(cx - c * .12, cy - c * .12, 0, cx, cy, c * .44);
+        gr.addColorStop(0, "rgb(" + Math.min(255, r + 70) + "," + Math.min(255, g + 70) + "," + Math.min(255, b + 70) + ")"); gr.addColorStop(.7, "rgb(" + r + "," + g + "," + b + ")"); gr.addColorStop(1, "rgba(" + (r >> 1) + "," + (g >> 1) + "," + (b >> 1) + ",1)");
+        bx.fillStyle = "#151210"; bx.fillRect(i * c + 1, j * c + 1, c - 2, c - 2);
+        bx.fillStyle = gr; bx.beginPath(); bx.arc(cx, cy, c * .4, 0, 7); bx.fill();
+      }
+    }
+    function dongu(t) { if (!calisiyor) return; bas2(t); requestAnimationFrame(dongu); }
+    function baslat() { if (calisiyor || !gorunur || document.hidden) return; calisiyor = true; requestAnimationFrame(dongu); }
+    function isaretle() {
+      cipler.forEach(function (c, i) { c.setAttribute("aria-pressed", i === sira ? "true" : "false"); });
+      if (yazi) yazi.textContent = cipler[sira] ? cipler[sira].dataset.yazi : "";
+    }
+    cipler.forEach(function (c, i) { c.addEventListener("click", function () { if (i === sira) return; ox.drawImage(K, 0, 0); gecisBas = performance.now(); bas = performance.now(); sira = i; elle = performance.now() + 14000; isaretle(); if (!calisiyor) bas2(performance.now()); }); });
+    function konum(e) {
+      var b = cv.getBoundingClientRect(); isaret.x = (e.clientX - b.left) / b.width; isaret.y = (e.clientY - b.top) / b.height; isaret.aktif = true;
+      buyutec.style.transform = "translate(" + (e.clientX - b.left) + "px," + (e.clientY - b.top) + "px)"; kap.classList.add("buyutuyor");
+    }
+    cv.addEventListener("pointermove", konum); cv.addEventListener("pointerdown", konum);
+    cv.addEventListener("pointerleave", function () { isaret.aktif = false; kap.classList.remove("buyutuyor"); });
+    cv.addEventListener("pointerup", function (e) { if (e.pointerType !== "mouse") { isaret.aktif = false; kap.classList.remove("buyutuyor"); } });
+    var fontlar = document.fonts && document.fonts.load ? Promise.all([document.fonts.load("700 20px Archivo"), document.fonts.load("500 20px 'Plex Mono'")]) : Promise.resolve();
+    fontlar.then(function () {
+      boyut(); isaretle(); kap.classList.add("hazir");
+      if (azHareket) { bas = performance.now() - 2600; bas2(performance.now()); return; }
+      gozle(cv, function (g) { gorunur = g; g ? baslat() : (calisiyor = false); });
+    });
+    document.addEventListener("visibilitychange", function () { document.hidden ? (calisiyor = false) : baslat(); });
+    var rz, eskiW = 0; window.addEventListener("resize", function () { if (cv.clientWidth === eskiW) return; eskiW = cv.clientWidth; clearTimeout(rz); rz = setTimeout(function () { boyut(); if (!calisiyor) bas2(performance.now()); }, 120); }, { passive: true });
+  });
+
+  /* ------------------------------------------------ etkileşimli LED panel (kayan yazı deneme)
      Yazı gerçek fonttan LED çözünürlüğüne indirilir (her nokta bir LED). Ziyaretçi yazıyı, rengi ve
      gösterimi seçer; imlecin ya da parmağın gezdiği yerde LED'ler yanar. Yalnız görünürken çizer. */
   $$("[data-led-pano]").forEach(function (kap) {

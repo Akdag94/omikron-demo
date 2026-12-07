@@ -626,3 +626,37 @@ body.hizli-var { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
 .film-oynat svg { width: 30px; height: 30px; margin-left: 4px; }
 .film-on:hover .film-oynat { transform: scale(1.08); }
 .film-yazi { position: absolute; left: 0; right: 0; bottom: 0; padding: var(--a6) var(--a4) var(--a3); text-align: left; color: #fff; font-size: var(--t-s); background: linear-gradient(transparent, rgba(0,0,0,.7)); }
+
+/* ---------------------------------------------------------------- LED video duvarı (giriş) */
+.lv-giris { background: #090807; color: #efece6; padding-block: var(--a7) var(--a8); }
+.lv-bas { display: grid; gap: var(--a4); margin-bottom: var(--a6); }
+.lv-bas h1 { font-size: var(--t-3xl); font-stretch: 78%; line-height: 1; margin-top: var(--a3); }
+.lv-bas .etiket { color: #8f8a80; }
+.lv-metin p { color: #bdb8ae; max-width: 36rem; }
+@media (min-width: 64rem) { .lv-giris { padding-block: var(--a8) var(--a9); } .lv-bas { grid-template-columns: 7fr 5fr; align-items: end; gap: var(--a8); } .lv-bas h1 { max-width: 13ch; } }
+.lv-kasa { position: relative; padding: clamp(8px, 1.2vw, 16px); border-radius: 8px; background: linear-gradient(180deg, #24211f, #121110 60%, #0d0c0b);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px #000, 0 60px 90px -50px rgba(0,0,0,.95); overflow: hidden; }
+.lv-ekran { display: block; width: 100%; aspect-ratio: 16 / 7; border-radius: 2px; background: #000; touch-action: pan-y; cursor: none; }
+.lv-kasa::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 8px;
+  background: linear-gradient(115deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,0) 32%); }
+.lv-buyutec { position: absolute; left: 0; top: 0; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 18px 40px rgba(0,0,0,.7); opacity: 0; transition: opacity var(--d2) var(--e); will-change: transform; }
+.lv.buyutuyor .lv-buyutec { opacity: 1; }
+@media (max-width: 47.99rem) { .lv-ekran { aspect-ratio: 16 / 11; } .lv-buyutec { width: 120px; height: 120px; margin: -60px 0 0 -60px; } }
+.lv-alt { display: grid; gap: var(--a3); margin-top: var(--a4); }
+.lv-sahneler { display: flex; gap: var(--a1); overflow-x: auto; scrollbar-width: none; }
+.lv-sahneler::-webkit-scrollbar { display: none; }
+.lv-sahneler button { flex: none; display: inline-flex; align-items: baseline; gap: 8px; padding: 10px 14px; border: 1px solid #2f2b28; border-radius: 2px; background: transparent;
+  color: #bdb8ae; font-size: var(--t-s); cursor: pointer; transition: color var(--d1), border-color var(--d1), background-color var(--d1); }
+.lv-sahneler button:hover { color: #fff; border-color: #57514b; }
+.lv-sahneler button[aria-pressed="true"] { color: #fff; border-color: #efece6; background: #1a1816; }
+.lv-sira { font-family: var(--mono); font-size: 11px; color: #7d776f; }
+.lv-sahneler button[aria-pressed="true"] .lv-sira { color: var(--led-acik); }
+.lv-ipucu { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--a2) var(--a5); font-size: var(--t-xs); color: #8f8a80; font-family: var(--mono); }
+.lv-ipucu [data-lv-yazi] { color: #d3cec5; }
+@media (hover: none) { .lv-ipucu-el { display: none; } .lv-ekran { cursor: default; } }
+@media (min-width: 64rem) { .lv-alt { grid-template-columns: auto 1fr; align-items: center; gap: var(--a6); } .lv-ipucu { justify-content: flex-end; } }
+
+/* yazı paneli bölüm olarak (giriş değil) */
+.pano-giris--bolum { padding-block: var(--a8); border-top: 1px solid #1c1a18; }
+.pano-giris--bolum h2 { font-size: var(--t-2xl); font-stretch: 80%; margin-top: var(--a3); }
