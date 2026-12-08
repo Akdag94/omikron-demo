@@ -636,13 +636,15 @@ body.hizli-var { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
 @media (min-width: 64rem) { .lv-giris { padding-block: var(--a8) var(--a9); } .lv-bas { grid-template-columns: 7fr 5fr; align-items: end; gap: var(--a8); } .lv-bas h1 { max-width: 13ch; } }
 .lv-kasa { position: relative; padding: clamp(8px, 1.2vw, 16px); border-radius: 8px; background: linear-gradient(180deg, #24211f, #121110 60%, #0d0c0b);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px #000, 0 60px 90px -50px rgba(0,0,0,.95); overflow: hidden; }
-.lv-ekran { display: block; width: 100%; aspect-ratio: 16 / 7; border-radius: 2px; background: #000; touch-action: pan-y; cursor: none; }
+.lv-ekran { position: relative; aspect-ratio: 16 / 7; border-radius: 2px; background: #000; overflow: hidden; }
+.lv-ekran video, .lv-led { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lv-ekran video { object-fit: cover; }
+/* kanvas klasik → ince aralık geçişini çizer; son aşamada çekilir, video kendi kalitesinde kalır */
+.lv-led { opacity: 1; transition: opacity 450ms var(--e); }
+.lv.tv .lv-led { opacity: 0; }
 .lv-kasa::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 8px;
   background: linear-gradient(115deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,0) 32%); }
-.lv-buyutec { position: absolute; left: 0; top: 0; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; pointer-events: none;
-  box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 18px 40px rgba(0,0,0,.7); opacity: 0; transition: opacity var(--d2) var(--e); will-change: transform; }
-.lv.buyutuyor .lv-buyutec { opacity: 1; }
-@media (max-width: 47.99rem) { .lv-ekran { aspect-ratio: 16 / 11; } .lv-buyutec { width: 120px; height: 120px; margin: -60px 0 0 -60px; } }
+@media (max-width: 47.99rem) { .lv-ekran { aspect-ratio: 16 / 11; } }
 .lv-alt { display: grid; gap: var(--a3); margin-top: var(--a4); }
 .lv-sahneler { display: flex; gap: var(--a1); overflow-x: auto; scrollbar-width: none; }
 .lv-sahneler::-webkit-scrollbar { display: none; }
@@ -654,7 +656,10 @@ body.hizli-var { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
 .lv-sahneler button[aria-pressed="true"] .lv-sira { color: var(--led-acik); }
 .lv-ipucu { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--a2) var(--a5); font-size: var(--t-xs); color: #8f8a80; font-family: var(--mono); }
 .lv-ipucu [data-lv-yazi] { color: #d3cec5; }
-@media (hover: none) { .lv-ipucu-el { display: none; } .lv-ekran { cursor: default; } }
+.lv-tekrar { flex: none; padding: 0; border: 0; background: none; color: #bdb8ae; font: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #57514b; cursor: pointer; transition: color var(--d1), text-decoration-color var(--d1); }
+.lv-tekrar:hover { color: #fff; text-decoration-color: currentColor; }
+.lv-tekrar:focus-visible { outline: 2px solid var(--led-acik); outline-offset: 3px; }
+.lv-sahneler button:disabled { opacity: .5; cursor: default; }
 @media (min-width: 64rem) { .lv-alt { grid-template-columns: auto 1fr; align-items: center; gap: var(--a6); } .lv-ipucu { justify-content: flex-end; } }
 
 /* yazı paneli bölüm olarak (giriş değil) */
